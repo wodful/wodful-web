@@ -126,9 +126,10 @@ export const CouponProvider = ({ children }: CouponProviderProps) => {
           });
           List(championshipId);
         })
-        .catch(() => {
+        .catch((err: unknown) => {
+          const message = err instanceof Error ? err.message.trim() : '';
           toast({
-            title: 'Erro ao remover cupom',
+            title: message || 'Erro ao remover cupom',
             status: 'error',
             isClosable: true,
           });

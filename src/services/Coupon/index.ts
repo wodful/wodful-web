@@ -62,7 +62,7 @@ export class CouponService {
   }
 
   async delete(id: string): Promise<void> {
-    const { statusCode } = await this.httpClient.request({
+    const { statusCode, body } = await this.httpClient.request({
       method: 'delete',
       url: `${this.path}/${id}`,
     });
@@ -70,8 +70,11 @@ export class CouponService {
     switch (statusCode) {
       case HttpStatusCode.noContent:
         return;
-      default:
-        throw new Error();
+      default: {
+        const message =
+          body && typeof body.message === 'string' ? body.message : '';
+        throw new Error(message);
+      }
     }
   }
 }

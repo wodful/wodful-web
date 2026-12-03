@@ -9,6 +9,8 @@ export interface ICoupon {
   expiresAt?: string | null;
   isActive: boolean;
   championshipId: string;
+  redemptionCount: number;
+  paymentCount: number;
   createdAt: string;
   updatedAt: string;
 }

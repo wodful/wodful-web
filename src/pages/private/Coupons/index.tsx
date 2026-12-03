@@ -32,6 +32,10 @@ function formatCouponValue(coupon: ICoupon) {
   return formatCurrency(Number(coupon.value));
 }
 
+function couponWasUsed(coupon: ICoupon) {
+  return (coupon.redemptionCount ?? 0) > 0 || (coupon.paymentCount ?? 0) > 0;
+}
+
 const Coupons = () => {
   const { id } = useParams();
   const {
@@ -296,65 +300,79 @@ const Coupons = () => {
                     <DataTableHeaderCell>Tipo</DataTableHeaderCell>
                     <DataTableHeaderCell className="text-right">Valor</DataTableHeaderCell>
                     <DataTableHeaderCell className="text-right">Qtd. máx.</DataTableHeaderCell>
+                    <DataTableHeaderCell className="text-right">Resgates</DataTableHeaderCell>
                     <DataTableHeaderCell>Ativo</DataTableHeaderCell>
                     <DataTableHeaderCell />
                   </DataTableRow>
                 </DataTableHead>
                 <DataTableBody>
-                  {pageData.results.map((coupon) => (
-                    <DataTableRow key={coupon.id}>
-                      <DataTableCell className="font-semibold tracking-wide text-slate-900">
-                        {coupon.code}
-                      </DataTableCell>
-                      <DataTableCell className="text-slate-600">
-                        {coupon.description || '—'}
-                      </DataTableCell>
-                      <DataTableCell>
-                        <Badge tone="neutral">
-                          {coupon.type === 'PERCENTAGE' ? 'Porcentagem' : 'Fixo'}
-                        </Badge>
-                      </DataTableCell>
-                      <DataTableCell className="text-right tabular-nums font-medium">
-                        {formatCouponValue(coupon)}
-                      </DataTableCell>
-                      <DataTableCell className="text-right tabular-nums">
-                        {coupon.maxRedemptions ?? '—'}
-                      </DataTableCell>
-                      <DataTableCell>
-                        <button
-                          type="button"
-                          role="switch"
-                          aria-checked={coupon.isActive}
-                          aria-label={coupon.isActive ? 'Desativar cupom' : 'Ativar cupom'}
-                          onClick={() =>
-                            Update(coupon.id, {
-                              isActive: !coupon.isActive,
-                              championshipId: coupon.championshipId,
-                            })
-                          }
-                          className={[
-                            'relative h-6 w-11 shrink-0 rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 focus-visible:ring-offset-2',
-                            coupon.isActive ? 'bg-primary' : 'bg-slate-300',
-                          ].join(' ')}
-                        >
-                          <span
-                            aria-hidden
+                  {pageData.results.map((coupon) => {
+                    const used = couponWasUsed(coupon);
+                    return (
+                      <DataTableRow key={coupon.id}>
+                        <DataTableCell className="font-semibold tracking-wide text-slate-900">
+                          <span className="inline-flex items-center gap-2">
+                            {coupon.code}
+                            {used ? <Badge tone="warning">Usado</Badge> : null}
+                          </span>
+                        </DataTableCell>
+                        <DataTableCell className="text-slate-600">
+                          {coupon.description || '—'}
+                        </DataTableCell>
+                        <DataTableCell>
+                          <Badge tone="neutral">
+                            {coupon.type === 'PERCENTAGE' ? 'Porcentagem' : 'Fixo'}
+                          </Badge>
+                        </DataTableCell>
+                        <DataTableCell className="text-right tabular-nums font-medium">
+                          {formatCouponValue(coupon)}
+                        </DataTableCell>
+                        <DataTableCell className="text-right tabular-nums">
+                          {coupon.maxRedemptions ?? '—'}
+                        </DataTableCell>
+                        <DataTableCell className="text-right tabular-nums">
+                          {coupon.redemptionCount ?? 0}
+                        </DataTableCell>
+                        <DataTableCell>
+                          <button
+                            type="button"
+                            role="switch"
+                            aria-checked={coupon.isActive}
+                            aria-label={coupon.isActive ? 'Desativar cupom' : 'Ativar cupom'}
+                            onClick={() =>
+                              Update(coupon.id, {
+                                isActive: !coupon.isActive,
+                                championshipId: coupon.championshipId,
+                              })
+                            }
                             className={[
-                              'absolute top-0.5 left-0.5 h-5 w-5 rounded-full bg-white shadow-sm transition-transform',
-                              coupon.isActive ? 'translate-x-5' : 'translate-x-0',
+                              'relative h-6 w-11 shrink-0 rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 focus-visible:ring-offset-2',
+                              coupon.isActive ? 'bg-primary' : 'bg-slate-300',
                             ].join(' ')}
+                          >
+                            <span
+                              aria-hidden
+                              className={[
+                                'absolute top-0.5 left-0.5 h-5 w-5 rounded-full bg-white shadow-sm transition-transform',
+                                coupon.isActive ? 'translate-x-5' : 'translate-x-0',
+                              ].join(' ')}
+                            />
+                          </button>
+                        </DataTableCell>
+                        <DataTableCell>
+                          <RowActions
+                            entityLabel={coupon.code}
+                            onEdit={() => openEdit(coupon)}
+                            onDelete={
+                              used
+                                ? undefined
+                                : () => Delete(coupon.id, coupon.championshipId)
+                            }
                           />
-                        </button>
-                      </DataTableCell>
-                      <DataTableCell>
-                        <RowActions
-                          entityLabel={coupon.code}
-                          onEdit={() => openEdit(coupon)}
-                          onDelete={() => Delete(coupon.id, coupon.championshipId)}
-                        />
-                      </DataTableCell>
-                    </DataTableRow>
-                  ))}
+                        </DataTableCell>
+                      </DataTableRow>
+                    );
+                  })}
                 </DataTableBody>
               </DataTable>
 
