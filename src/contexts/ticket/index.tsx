@@ -206,9 +206,10 @@ export const TicketProvider = ({ children, onClose }: TicketProviderProps) => {
           });
           if (idPath) List(idPath);
         })
-        .catch(() => {
+        .catch((err: unknown) => {
+          const message = err instanceof Error ? err.message.trim() : '';
           toast({
-            title: ticketMessages['remove_err'],
+            title: message || ticketMessages['remove_err'],
             status: 'error',
             isClosable: true,
           });

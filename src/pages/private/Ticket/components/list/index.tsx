@@ -1,5 +1,7 @@
 import DeleteData from '@/components/Delete';
+import ComponentModal, { ModalFooter } from '@/components/ComponentModal';
 import { Badge } from '@/components/ui/Badge';
+import { Button } from '@/components/ui/Button';
 import {
   DataTable,
   DataTableBody,
@@ -17,6 +19,7 @@ import { ITicket } from '@/data/interfaces/ticket';
 import useTicketData from '@/hooks/useTicketData';
 import { formatCurrency } from '@/utils/formatCurrency';
 import { formatDate } from '@/utils/formatDate';
+import { subscriptionStatus } from '@/utils/messages';
 import {
   getTicketWindowStatus,
   paginateItems,
@@ -74,7 +77,9 @@ function sortTickets(a: ITicket, b: ITicket) {
 
 const ListTicket = ({ openEdit }: IListTicketProps) => {
   const [ticketId, setTicketId] = useState('');
+  const [ticketName, setTicketName] = useState('');
   const [isOpen, setIsOpen] = useState(false);
+  const [blockedTicket, setBlockedTicket] = useState<ITicket | null>(null);
   const [search, setSearch] = useState('');
   const [enabledFilter, setEnabledFilter] = useState<EnabledFilter>('all');
   const [windowFilter, setWindowFilter] = useState<'' | TicketWindowStatus>('');
@@ -142,8 +147,14 @@ const ListTicket = ({ openEdit }: IListTicketProps) => {
   const hasActiveFilters =
     !!search || enabledFilter !== 'all' || windowFilter !== '';
 
-  const openDelete = (deleteId: string) => {
-    setTicketId(deleteId);
+  const openDelete = (ticket: ITicket) => {
+    const used = ticket.inUse > 0 || (ticket.subscriptions?.length ?? 0) > 0;
+    if (used) {
+      setBlockedTicket(ticket);
+      return;
+    }
+    setTicketId(ticket.id);
+    setTicketName(ticket.name);
     setIsOpen(true);
   };
 
@@ -165,9 +176,47 @@ const ListTicket = ({ openEdit }: IListTicketProps) => {
         isOpen={isOpen}
         title="Remover ingresso"
         onClose={() => setIsOpen(false)}
-        removedData="o ingresso"
+        removedData={ticketName ? `o ingresso ${ticketName}` : 'o ingresso'}
+        confirmationWord="deletar"
         confirmDelete={() => Delete(ticketId)}
       />
+
+      <ComponentModal
+        isOpen={Boolean(blockedTicket)}
+        onClose={() => setBlockedTicket(null)}
+        title="Não é possível remover"
+        description="Este ingresso já foi usado. A exclusão não é permitida porque estas inscrições seriam perdidas. Desative o lote se ele não deve mais ser vendido."
+        size="md"
+        footer={
+          <ModalFooter>
+            <Button type="button" variant="secondary" onClick={() => setBlockedTicket(null)}>
+              Entendi
+            </Button>
+          </ModalFooter>
+        }
+      >
+        {(blockedTicket?.subscriptions ?? []).length === 0 ? (
+          <p className="text-sm text-slate-600">Há inscrições vinculadas a este ingresso.</p>
+        ) : (
+          <ul className="max-h-64 space-y-2 overflow-y-auto">
+            {(blockedTicket?.subscriptions ?? []).map((subscription) => (
+              <li
+                key={subscription.id}
+                className="rounded-surface border border-slate-200 px-3 py-2"
+              >
+                <p className="text-sm font-semibold text-slate-900">
+                  {subscription.nickname || subscription.responsibleName}
+                </p>
+                <p className="mt-0.5 text-xs text-slate-500">
+                  {subscription.responsibleName}
+                  {' · '}
+                  {subscriptionStatus[subscription.status]}
+                </p>
+              </li>
+            ))}
+          </ul>
+        )}
+      </ComponentModal>
 
       <div className="space-y-3 rounded-surface border border-slate-200 bg-white p-4 shadow-sm">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
@@ -348,7 +397,7 @@ const ListTicket = ({ openEdit }: IListTicketProps) => {
                       <RowActions
                         entityLabel={ticket.name}
                         onEdit={() => openEdit(ticket)}
-                        onDelete={() => openDelete(ticket.id)}
+                        onDelete={() => openDelete(ticket)}
                       />
                     </DataTableCell>
                   </DataTableRow>
