@@ -1,4 +1,5 @@
 import ComponentModal, { ModalFooter } from '@/components/ComponentModal';
+import DeleteData from '@/components/Delete';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
@@ -62,6 +63,8 @@ const Coupons = () => {
 
   const [isOpen, setIsOpen] = useState(false);
   const [editingCoupon, setEditingCoupon] = useState<ICoupon | null>(null);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [couponToDelete, setCouponToDelete] = useState<ICoupon | null>(null);
 
   useEffect(() => {
     if (id) List(id);
@@ -132,6 +135,11 @@ const Coupons = () => {
     setIsOpen(true);
   };
 
+  const openDelete = (coupon: ICoupon) => {
+    setCouponToDelete(coupon);
+    setDeleteOpen(true);
+  };
+
   const openEdit = (coupon: ICoupon) => {
     setEditingCoupon(coupon);
     setCode(coupon.code.toUpperCase());
@@ -155,6 +163,16 @@ const Coupons = () => {
       actionLabel="Adicionar cupom"
       onAction={openCreate}
     >
+      <DeleteData
+        isOpen={deleteOpen}
+        title="Remover cupom"
+        onClose={() => setDeleteOpen(false)}
+        removedData={couponToDelete ? `o cupom ${couponToDelete.code}` : 'o cupom'}
+        confirmDelete={() => {
+          if (!couponToDelete) return;
+          void Delete(couponToDelete.id, couponToDelete.championshipId);
+        }}
+      />
       <ComponentModal
         title={editingCoupon ? 'Editar cupom' : 'Adicionar cupom'}
         description="Código, tipo e valor."
@@ -363,11 +381,7 @@ const Coupons = () => {
                           <RowActions
                             entityLabel={coupon.code}
                             onEdit={() => openEdit(coupon)}
-                            onDelete={
-                              used
-                                ? undefined
-                                : () => Delete(coupon.id, coupon.championshipId)
-                            }
+                            onDelete={used ? undefined : () => openDelete(coupon)}
                           />
                         </DataTableCell>
                       </DataTableRow>
