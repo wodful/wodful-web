@@ -17,6 +17,7 @@ import { PaginationBar } from '@/components/ui/PaginationBar';
 import { RowActions } from '@/components/ui/RowActions';
 import { Select } from '@/components/ui/Select';
 import { SetupPageShell } from '@/components/ui/SetupPageShell';
+import { Tooltip } from '@/components/ui/Tooltip';
 import useCoupon from '@/hooks/useCoupon';
 import { ICoupon } from '@/data/interfaces/coupon';
 import { formatCurrency } from '@/utils/formatCurrency';
@@ -329,10 +330,7 @@ const Coupons = () => {
                     return (
                       <DataTableRow key={coupon.id}>
                         <DataTableCell className="font-semibold tracking-wide text-slate-900">
-                          <span className="inline-flex items-center gap-2">
-                            {coupon.code}
-                            {used ? <Badge tone="warning">Usado</Badge> : null}
-                          </span>
+                          {coupon.code}
                         </DataTableCell>
                         <DataTableCell className="text-slate-600">
                           {coupon.description || '—'}
@@ -349,7 +347,18 @@ const Coupons = () => {
                           {coupon.maxRedemptions ?? '—'}
                         </DataTableCell>
                         <DataTableCell className="text-right tabular-nums">
-                          {coupon.redemptionCount ?? 0}
+                          {(coupon.redemptionCount ?? 0) > 0 ? (
+                            <Tooltip
+                              className="w-full justify-end"
+                              label="Um cupom resgatado não pode ser removido."
+                            >
+                              <span className="cursor-help underline decoration-dotted underline-offset-2">
+                                {coupon.redemptionCount}
+                              </span>
+                            </Tooltip>
+                          ) : (
+                            0
+                          )}
                         </DataTableCell>
                         <DataTableCell>
                           <button
