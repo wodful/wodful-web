@@ -17,7 +17,7 @@ import { PaginationBar } from '@/components/ui/PaginationBar';
 import { RowActions } from '@/components/ui/RowActions';
 import { Select } from '@/components/ui/Select';
 import { SetupPageShell } from '@/components/ui/SetupPageShell';
-import { Tooltip } from '@/components/ui/Tooltip';
+import { FieldHint } from '@/components/ui/FieldHint';
 import useCoupon from '@/hooks/useCoupon';
 import { ICoupon } from '@/data/interfaces/coupon';
 import { formatCurrency } from '@/utils/formatCurrency';
@@ -348,14 +348,10 @@ const Coupons = () => {
                         </DataTableCell>
                         <DataTableCell className="text-right tabular-nums">
                           {(coupon.redemptionCount ?? 0) > 0 ? (
-                            <Tooltip
-                              className="w-full justify-end"
-                              label="Um cupom resgatado não pode ser removido."
-                            >
-                              <span className="cursor-help underline decoration-dotted underline-offset-2">
-                                {coupon.redemptionCount}
-                              </span>
-                            </Tooltip>
+                            <span className="inline-flex w-full items-center justify-end gap-1">
+                              <span>{coupon.redemptionCount}</span>
+                              <FieldHint text="Um cupom resgatado não pode ser removido." />
+                            </span>
                           ) : (
                             0
                           )}
