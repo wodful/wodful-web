@@ -88,8 +88,11 @@ export class TicketService {
     switch (statusCode) {
       case HttpStatusCode.noContent:
         return body! as ITicket;
-      default:
-        throw new Error();
+      default: {
+        const payload = body as { message?: unknown } | undefined;
+        const message = typeof payload?.message === 'string' ? payload.message : '';
+        throw new Error(message);
+      }
     }
   }
 

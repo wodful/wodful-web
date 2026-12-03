@@ -13,6 +13,12 @@ export interface ITicket {
   quantity: number;
   includesTshirt: boolean;
   inUse: number;
+  subscriptions?: {
+    id: string;
+    nickname: string;
+    responsibleName: string;
+    status: 'APPROVED' | 'WAITING' | 'DECLINED';
+  }[];
   category: {
     id: string;
     members: number;

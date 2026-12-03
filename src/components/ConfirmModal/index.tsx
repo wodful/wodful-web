@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import ComponentModal, { ModalFooter } from '@/components/ComponentModal';
 import { Button } from '@/components/ui/Button';
 
@@ -11,6 +12,8 @@ type ConfirmModalProps = {
   cancelLabel?: string;
   tone?: ConfirmTone;
   isLoading?: boolean;
+  confirmDisabled?: boolean;
+  children?: ReactNode;
   onConfirm: () => void;
   onClose: () => void;
 };
@@ -23,6 +26,8 @@ export function ConfirmModal({
   cancelLabel = 'Cancelar',
   tone = 'primary',
   isLoading = false,
+  confirmDisabled = false,
+  children,
   onConfirm,
   onClose,
 }: ConfirmModalProps) {
@@ -49,13 +54,17 @@ export function ConfirmModal({
             className="w-full sm:w-auto"
             onClick={onConfirm}
             isLoading={isLoading}
+            disabled={isLoading || confirmDisabled}
           >
             {confirmLabel}
           </Button>
         </ModalFooter>
       }
     >
-      <p className="text-sm leading-relaxed text-slate-700">{description}</p>
+      <div className="space-y-4">
+        <p className="text-sm leading-relaxed text-slate-700">{description}</p>
+        {children}
+      </div>
     </ComponentModal>
   );
 }
