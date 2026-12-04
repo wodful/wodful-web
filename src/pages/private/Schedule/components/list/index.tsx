@@ -4,6 +4,12 @@ import DeleteData from '@/components/Delete';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import {
+  DropdownMenu,
+  DropdownMenuButton,
+  DropdownMenuItem,
+  DropdownMenuList,
+} from '@/components/ui/DropdownMenu';
+import {
   DataTable,
   DataTableBody,
   DataTableCell,
@@ -16,11 +22,11 @@ import { FormField } from '@/components/ui/FormField';
 import { PaginationBar } from '@/components/ui/PaginationBar';
 import { RowActions } from '@/components/ui/RowActions';
 import { Select } from '@/components/ui/Select';
-import { IIsLiveDTO, IIsOverDTO, ISchedule } from '@/data/interfaces/schedule';
+import { IIsLiveDTO, IIsOverDTO, ISchedule, IScheduleMove } from '@/data/interfaces/schedule';
 import useScheduleData from '@/hooks/useScheduleData';
 import { formatDateOnly } from '@/utils/formatDate';
-import { groupBySlot, slotLaneQuantity, uniqueJoined } from '@/utils/scheduleSlots';
-import { ChevronDown } from 'react-feather';
+import { groupBySlot, slotKey, slotLaneQuantity, uniqueJoined } from '@/utils/scheduleSlots';
+import { ChevronDown, ChevronUp } from 'react-feather';
 
 type StatusFilter = 'all' | 'live' | 'upcoming' | 'over';
 
@@ -31,6 +37,9 @@ interface IListSchedule {
 }
 
 function heatAthletes(slot: ISchedule[]) {
+  const stored = slot.every((segment) =>
+    (segment.subscriptions ?? []).every((athlete) => typeof athlete.lane === 'number'),
+  );
   let laneOffset = 0;
 
   const lanes = slot.flatMap((segment) => {
@@ -38,17 +47,26 @@ function heatAthletes(slot: ISchedule[]) {
     const count = athletes.length;
     const span = segment.laneQuantity > 0 ? segment.laneQuantity : count;
     const rows = athletes.map((athlete, index) => ({
-      key: `${segment.id}-${athlete.nickname}-${index}`,
+      key: `${segment.id}-${athlete.id ?? athlete.nickname}-${index}`,
+      id: athlete.id ?? '',
       nickname: athlete.nickname,
       categoryName: segment.category.name,
-      bay: laneOffset + (count - index),
+      bay:
+        stored && typeof athlete.lane === 'number'
+          ? athlete.lane
+          : laneOffset + (count - index),
       generalScore: athlete.generalScore,
+      moves: athlete.moves ?? [],
     }));
     laneOffset += span;
     return rows;
   });
 
   return lanes.sort((a, b) => b.bay - a.bay);
+}
+
+function moveLabel(move: IScheduleMove) {
+  return `${move.hour} · Bat. ${move.heat} · Baia ${move.lane} · ${move.nickname}`;
 }
 
 function formatPoints(score: number) {
@@ -86,6 +104,8 @@ const ListSchedule = ({ championshipId, onRequestEnd, onRequestEdit }: IListSche
     Delete,
     IsLive,
     IsOver,
+    SaveLanes,
+    MoveAthlete,
   } = useScheduleData();
 
   useEffect(() => {
@@ -241,6 +261,11 @@ const ListSchedule = ({ championshipId, onRequestEnd, onRequestEdit }: IListSche
               const workoutLabel = uniqueJoined(slot.map((item) => item.workout.name));
               const laneTotal = slotLaneQuantity(slot);
               const athletes = heatAthletes(slot);
+              const canReorderSlot =
+                Boolean(schedule.canReorder) &&
+                !slot.some((segment) => segment.isOver) &&
+                athletes.every((athlete) => athlete.id);
+              const showArrows = canReorderSlot && athletes.length > 1;
               const open = expandedIds[schedule.id] ?? startsOpen(status);
               const bandClass =
                 status === 'live'
@@ -398,7 +423,7 @@ const ListSchedule = ({ championshipId, onRequestEnd, onRequestEdit }: IListSche
                     >
                       <DataTableCell colSpan={5} className="!px-0 !py-0">
                         <ul className="border-t border-slate-200">
-                          {athletes.map((athlete) => (
+                          {athletes.map((athlete, index) => (
                             <li
                               key={athlete.key}
                               className="flex min-w-0 items-center gap-3 border-b border-slate-100 px-4 py-2.5 last:border-b-0"
@@ -418,6 +443,83 @@ const ListSchedule = ({ championshipId, onRequestEnd, onRequestEdit }: IListSche
                                 ) : null}
                                 {athlete.nickname}
                               </span>
+                              {canReorderSlot && (showArrows || athlete.moves.length) ? (
+                                <div className="flex shrink-0 items-center gap-1">
+                                  {showArrows ? (
+                                  <>
+                                  <button
+                                    type="button"
+                                    aria-label={`Subir ${athlete.nickname}`}
+                                    disabled={isLoading || index === 0}
+                                    className="inline-flex h-7 w-7 items-center justify-center rounded-md text-slate-500 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-30"
+                                    onClick={(event) => {
+                                      event.stopPropagation();
+                                      const lanes = athletes.map((item) => ({
+                                        subscriptionId: item.id,
+                                        lane: item.bay,
+                                      }));
+                                      const above = lanes[index - 1].lane;
+                                      lanes[index - 1].lane = lanes[index].lane;
+                                      lanes[index].lane = above;
+                                      SaveLanes(slotKey(schedule), lanes);
+                                    }}
+                                  >
+                                    <ChevronUp size={16} />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    aria-label={`Descer ${athlete.nickname}`}
+                                    disabled={isLoading || index === athletes.length - 1}
+                                    className="inline-flex h-7 w-7 items-center justify-center rounded-md text-slate-500 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-30"
+                                    onClick={(event) => {
+                                      event.stopPropagation();
+                                      const lanes = athletes.map((item) => ({
+                                        subscriptionId: item.id,
+                                        lane: item.bay,
+                                      }));
+                                      const below = lanes[index + 1].lane;
+                                      lanes[index + 1].lane = lanes[index].lane;
+                                      lanes[index].lane = below;
+                                      SaveLanes(slotKey(schedule), lanes);
+                                    }}
+                                  >
+                                    <ChevronDown size={16} />
+                                  </button>
+                                  </>
+                                  ) : null}
+                                  {athlete.moves.length ? (
+                                    <DropdownMenu>
+                                      <DropdownMenuButton
+                                        aria-label={`Mover ${athlete.nickname} para outra bateria`}
+                                        className="!h-7 !w-auto !px-2 text-xs font-medium"
+                                      >
+                                        Mover para
+                                      </DropdownMenuButton>
+                                      <DropdownMenuList align="right">
+                                        <div className="max-h-72 overflow-y-auto">
+                                        {[...athlete.moves]
+                                          .sort((a, b) => {
+                                            if (a.hour !== b.hour) return a.hour.localeCompare(b.hour);
+                                            if (a.heat !== b.heat) return a.heat - b.heat;
+                                            return b.lane - a.lane;
+                                          })
+                                          .map((move) => (
+                                            <DropdownMenuItem
+                                              key={move.subscriptionId}
+                                              disabled={isLoading}
+                                              onClick={() =>
+                                                MoveAthlete(athlete.id, move.subscriptionId)
+                                              }
+                                            >
+                                              {moveLabel(move)}
+                                            </DropdownMenuItem>
+                                          ))}
+                                        </div>
+                                      </DropdownMenuList>
+                                    </DropdownMenu>
+                                  ) : null}
+                                </div>
+                              ) : null}
                               {athlete.generalScore != null ? (
                                 <span
                                   className={`shrink-0 text-xs tabular-nums ${

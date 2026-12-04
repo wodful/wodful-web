@@ -11,6 +11,7 @@ import {
   IIsLiveDTO,
   IIsOverDTO,
   ISchedule,
+  IScheduleLane,
 } from '@/data/interfaces/schedule';
 import { ScheduleService } from '@/services/Schedule';
 import { activityMessages, resultMessages } from '@/utils/messages';
@@ -28,6 +29,8 @@ export interface ScheduleContextData {
   Create: (schedule: ICreateScheduleRequestDTO) => void;
   Update: (activityId: string, schedule: ICreateScheduleRequestDTO) => Promise<boolean>;
   Delete: (value: string) => void;
+  SaveLanes: (slotKey: string, lanes: IScheduleLane[]) => void;
+  MoveAthlete: (subscriptionId: string, targetSubscriptionId: string) => void;
   schedules: IPublicSchedule[];
   PublicList: (code: string) => Promise<void>;
 }
@@ -187,6 +190,64 @@ export const ScheduleProvider = ({ children, onClose }: ScheduleProviderProps) =
     [ListPaginated, id, toast],
   );
 
+  const SaveLanes = useCallback(
+    async (slotKey: string, lanes: IScheduleLane[]) => {
+      setIsLoading(true);
+      await new ScheduleService(axios)
+        .saveLanes(id as string, slotKey, lanes)
+        .then(() => {
+          toast({
+            title: 'Posição atualizada.',
+            status: 'success',
+            isClosable: true,
+          });
+          ListPaginated(id as string);
+        })
+        .catch((error: unknown) => {
+          const message =
+            error instanceof Error && error.message
+              ? error.message
+              : 'Não foi possível atualizar a posição.';
+          toast({
+            title: message,
+            status: 'error',
+            isClosable: true,
+          });
+        })
+        .finally(() => setIsLoading(false));
+    },
+    [ListPaginated, id, toast],
+  );
+
+  const MoveAthlete = useCallback(
+    async (subscriptionId: string, targetSubscriptionId: string) => {
+      setIsLoading(true);
+      await new ScheduleService(axios)
+        .moveAthlete(id as string, subscriptionId, targetSubscriptionId)
+        .then(() => {
+          toast({
+            title: 'Atleta movido de bateria.',
+            status: 'success',
+            isClosable: true,
+          });
+          ListPaginated(id as string);
+        })
+        .catch((error: unknown) => {
+          const message =
+            error instanceof Error && error.message
+              ? error.message
+              : 'Não foi possível mover o atleta.';
+          toast({
+            title: message,
+            status: 'error',
+            isClosable: true,
+          });
+        })
+        .finally(() => setIsLoading(false));
+    },
+    [ListPaginated, id, toast],
+  );
+
   const PublicList = useCallback(async (code: string) => {
     setIsLoading(true);
     await new PublicScheduleService(axios)
@@ -210,6 +271,8 @@ export const ScheduleProvider = ({ children, onClose }: ScheduleProviderProps) =
         setLimit,
         setPage,
         Delete,
+        SaveLanes,
+        MoveAthlete,
         Create,
         Update,
         schedules,

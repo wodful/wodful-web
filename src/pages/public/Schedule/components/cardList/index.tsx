@@ -244,16 +244,26 @@ function ScheduleRow({
   const workoutLabel = uniqueJoined(slot.map((segment) => segment.workout.name));
   const rowKey = slotKey(schedule);
 
+  const slotHasLanes = slot.every((segment) =>
+    (segment.subscriptions ?? []).every((athlete) => typeof athlete.lane === 'number'),
+  );
   let laneOffset = 0;
   const lanes = slot.flatMap((segment) => {
     const source = segment.subscriptions ?? [];
-    const athletes = showsAthletes(segment) ? [...source].sort(worstFirst) : [...source];
+    const athletes = slotHasLanes
+      ? [...source]
+      : showsAthletes(segment)
+        ? [...source].sort(worstFirst)
+        : [...source];
     const count = athletes.length;
     const rows = athletes.map((subscription, index) => ({
       key: `${segment.id}-${subscription.place ?? subscription.nickname}-${index}`,
       label: laneText(segment, subscription.nickname, subscription.place),
       categoryName: segment.category.name,
-      bay: laneOffset + (count - index),
+      bay:
+        slotHasLanes && typeof subscription.lane === 'number'
+          ? subscription.lane
+          : laneOffset + (count - index),
     }));
     laneOffset += segmentSpan(segment);
     return rows;

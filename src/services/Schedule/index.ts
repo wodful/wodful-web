@@ -1,6 +1,10 @@
 import { HttpClient, HttpStatusCode } from '@/data/interfaces/http';
 import { IPageResponse } from '@/data/interfaces/pageResponse';
-import { ICreateScheduleRequestDTO, ISchedule } from '@/data/interfaces/schedule';
+import {
+  ICreateScheduleRequestDTO,
+  ISchedule,
+  IScheduleLane,
+} from '@/data/interfaces/schedule';
 
 export class ScheduleService {
   constructor(
@@ -102,6 +106,50 @@ export class ScheduleService {
         return body! as ISchedule;
       default:
         throw new Error();
+    }
+  }
+
+  async saveLanes(
+    championshipId: string,
+    slotKey: string,
+    lanes: IScheduleLane[],
+  ): Promise<void> {
+    const { statusCode, body } = await this.httpClient.request({
+      method: 'post',
+      url: `${this.path}/lanes`,
+      body: { championshipId, slotKey, lanes },
+    });
+
+    switch (statusCode) {
+      case HttpStatusCode.noContent:
+        return;
+      default: {
+        const payload = body as unknown as { message?: unknown };
+        const message = typeof payload?.message === 'string' ? payload.message : '';
+        throw new Error(message);
+      }
+    }
+  }
+
+  async moveAthlete(
+    championshipId: string,
+    subscriptionId: string,
+    targetSubscriptionId: string,
+  ): Promise<void> {
+    const { statusCode, body } = await this.httpClient.request({
+      method: 'post',
+      url: `${this.path}/lanes/move`,
+      body: { championshipId, subscriptionId, targetSubscriptionId },
+    });
+
+    switch (statusCode) {
+      case HttpStatusCode.noContent:
+        return;
+      default: {
+        const payload = body as unknown as { message?: unknown };
+        const message = typeof payload?.message === 'string' ? payload.message : '';
+        throw new Error(message);
+      }
     }
   }
 

@@ -1,5 +1,18 @@
 import { ISimpleSubscription } from '../subscription';
 
+export interface IScheduleMove {
+  subscriptionId: string;
+  nickname: string;
+  heat: number;
+  hour: string;
+  lane: number;
+}
+
+export interface IScheduleLane {
+  subscriptionId: string;
+  lane: number;
+}
+
 export interface ISchedule {
   id: string;
   schedule: string;
@@ -11,6 +24,7 @@ export interface ISchedule {
   isOver: boolean;
   slotId?: string | null;
   slotOrder?: number;
+  canReorder?: boolean;
   category: {
     id?: string;
     name: string;
@@ -20,9 +34,12 @@ export interface ISchedule {
     name: string;
   };
   subscriptions?: {
+    id?: string;
     ranking: number;
     nickname: string;
     generalScore?: number;
+    lane?: number;
+    moves?: IScheduleMove[];
   }[];
 }
 
@@ -45,7 +62,11 @@ export interface IPublicSchedule {
   workout: {
     name: string;
   };
-  subscriptions: (ISimpleSubscription & { place?: number })[];
+  subscriptions: (ISimpleSubscription & {
+    id?: string;
+    place?: number;
+    lane?: number;
+  })[];
 }
 
 export interface IScheduleSegmentRequest {
