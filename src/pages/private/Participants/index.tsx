@@ -71,7 +71,11 @@ const Participants = () => {
           onClose={onClose}
         >
           {whichModal === 'EDIT' && (
-            <FormParticipant onClose={onClose} oldParticipant={participant} />
+            <FormParticipant
+              key={participant?.id}
+              onClose={onClose}
+              oldParticipant={participant}
+            />
           )}
           {whichModal === 'MEDAL' && (
             <FormMedal onClose={onClose} idParticipant={participant!.id} />

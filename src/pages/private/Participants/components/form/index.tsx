@@ -44,6 +44,10 @@ function resolveAffiliation(value: string, options: string[]) {
   return match ?? normalized;
 }
 
+function sameShirtSize(left: string, right: string) {
+  return left.trim().toLowerCase() === right.trim().toLowerCase();
+}
+
 function formatDocumentDisplay(value: string) {
   const digits = regexOnlyNumber(value).slice(0, 11);
   if (digits.length <= 3) return digits;
@@ -60,7 +64,7 @@ const FormParticipant = ({ onClose, oldParticipant }: EditModalProps) => {
   const [affiliations, setAffiliations] = useState<string[]>([]);
   const [tShirtSizes, setTShirtSizes] = useState<string[]>([]);
   const shirtLocked = oldParticipant?.includesTshirt === false;
-  const includesTshirt = oldParticipant?.includesTshirt === true;
+  const savedShirtSize = oldParticipant?.tShirtSize?.trim() ?? '';
 
   const {
     register,
@@ -78,11 +82,17 @@ const FormParticipant = ({ onClose, oldParticipant }: EditModalProps) => {
         ? formatDocumentDisplay(oldParticipant.identificationCode)
         : '',
       name: oldParticipant?.name,
-      tShirtSize: oldParticipant?.tShirtSize ?? '',
+      tShirtSize: shirtLocked ? 'Sem camiseta' : savedShirtSize,
     },
   });
 
   useEffect(() => {
+    if (shirtLocked) {
+      setValue('tShirtSize', 'Sem camiseta', { shouldValidate: true });
+    } else if (savedShirtSize) {
+      setValue('tShirtSize', savedShirtSize, { shouldValidate: true });
+    }
+
     if (!id) return;
 
     let cancelled = false;
@@ -100,7 +110,9 @@ const FormParticipant = ({ onClose, oldParticipant }: EditModalProps) => {
       .getTshirts(id)
       .then((tshirts) => {
         if (cancelled) return;
-        const sizes = tshirts.tShirtSizes ?? [];
+        const sizes = (tshirts.tShirtSizes ?? [])
+          .map((size) => size.trim())
+          .filter(Boolean);
         setTShirtSizes(sizes);
 
         if (oldParticipant?.includesTshirt === false) {
@@ -109,16 +121,10 @@ const FormParticipant = ({ onClose, oldParticipant }: EditModalProps) => {
         }
 
         const current = oldParticipant?.tShirtSize?.trim() ?? '';
-        if (!current) return;
-
-        const match = sizes.find(
-          (size) => size.toLowerCase() === current.toLowerCase(),
-        );
-        setValue(
-          'tShirtSize',
-          match ?? (oldParticipant?.includesTshirt === true ? '' : current),
-          { shouldValidate: true },
-        );
+        const match = sizes.find((size) => sameShirtSize(size, current));
+        if (match) {
+          setValue('tShirtSize', match, { shouldValidate: true });
+        }
       })
       .catch(() => {
         if (!cancelled) setTShirtSizes([]);
@@ -127,7 +133,7 @@ const FormParticipant = ({ onClose, oldParticipant }: EditModalProps) => {
     return () => {
       cancelled = true;
     };
-  }, [id, oldParticipant?.includesTshirt, oldParticipant?.tShirtSize, setValue]);
+  }, [id, oldParticipant?.includesTshirt, oldParticipant?.tShirtSize, savedShirtSize, setValue, shirtLocked]);
 
   function onSubmit(participant: EditParticipantForm) {
     Edit(
@@ -142,15 +148,13 @@ const FormParticipant = ({ onClose, oldParticipant }: EditModalProps) => {
     onClose();
   }
 
-  const currentSize = oldParticipant?.tShirtSize?.trim() ?? '';
   const sizeOptions = shirtLocked ? ['Sem camiseta'] : [...tShirtSizes];
   if (
     !shirtLocked &&
-    !includesTshirt &&
-    currentSize &&
-    !sizeOptions.some((size) => size.toLowerCase() === currentSize.toLowerCase())
+    savedShirtSize &&
+    !sizeOptions.some((size) => sameShirtSize(size, savedShirtSize))
   ) {
-    sizeOptions.push(currentSize);
+    sizeOptions.unshift(savedShirtSize);
   }
 
   return (
@@ -215,27 +219,40 @@ const FormParticipant = ({ onClose, oldParticipant }: EditModalProps) => {
         <h3 className="mb-3 text-sm font-semibold text-slate-900">Dados do evento</h3>
         <div className="grid w-full grid-cols-1 gap-5 sm:grid-cols-2">
           <FormField id="tShirtSize" label="Camiseta" error={errors.tShirtSize?.message}>
-            <Select
-              id="tShirtSize"
-              invalid={!!errors.tShirtSize}
-              disabled={shirtLocked}
-              {...register('tShirtSize', {
+            <Controller
+              name="tShirtSize"
+              control={control}
+              rules={{
                 required: shirtLocked ? false : validationMessages['required'],
-              })}
-            >
-              {shirtLocked ? (
-                <option value="Sem camiseta">Sem camiseta</option>
-              ) : (
-                <>
-                  <option value="">Selecione um tamanho</option>
-                  {sizeOptions.map((size) => (
-                    <option key={size} value={size}>
-                      {size}
-                    </option>
-                  ))}
-                </>
+              }}
+              render={({ field }) => (
+                <Select
+                  id="tShirtSize"
+                  invalid={!!errors.tShirtSize}
+                  disabled={shirtLocked}
+                  name={field.name}
+                  ref={field.ref}
+                  value={
+                    shirtLocked ? 'Sem camiseta' : field.value?.trim() || savedShirtSize
+                  }
+                  onBlur={field.onBlur}
+                  onChange={field.onChange}
+                >
+                  {shirtLocked ? (
+                    <option value="Sem camiseta">Sem camiseta</option>
+                  ) : (
+                    <>
+                      <option value="">Selecione um tamanho</option>
+                      {sizeOptions.map((size) => (
+                        <option key={size} value={size}>
+                          {size}
+                        </option>
+                      ))}
+                    </>
+                  )}
+                </Select>
               )}
-            </Select>
+            />
           </FormField>
           <FormField id="city" label="Cidade" error={errors.city?.message}>
             <Input
