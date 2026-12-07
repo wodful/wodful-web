@@ -1,4 +1,4 @@
-import { AxiosAdapter } from '@/adapters/AxiosAdapter';
+import { AxiosAdapter, publicHttpClient } from '@/adapters/AxiosAdapter';
 import { ILeaderboard, IPublicLeaderboard } from '@/data/interfaces/leaderboard';
 import { IPageResponse } from '@/data/interfaces/pageResponse';
 import { LeaderboardService } from '@/services/Leaderboard';
@@ -52,7 +52,7 @@ export const LeaderboardProvider = ({ children }: LeaderboardProps) => {
 
   const ListPublic = useCallback(async (id: string) => {
     setIsLoading(true);
-    await new PublicLeaderboardService(axios)
+    await new PublicLeaderboardService(publicHttpClient)
       .list(id)
       .then((leaderboards) => {
         setPublicLeaderboards(leaderboards as IPublicLeaderboard[]);

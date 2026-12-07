@@ -1,4 +1,4 @@
-import { AxiosAdapter } from '@/adapters/AxiosAdapter';
+import { AxiosAdapter, publicHttpClient } from '@/adapters/AxiosAdapter';
 import { ICategory, ICategoryDTO, IPublicCategory } from '@/data/interfaces/category';
 import { IPageResponse } from '@/data/interfaces/pageResponse';
 import { CategoryService } from '@/services/Category';
@@ -62,7 +62,7 @@ export const CategoryProvider = ({ children, onClose }: CategoryProviderProps) =
 
   const PublicList = useCallback(async (code: string) => {
     setIsLoading(true);
-    await new PublicCategoryService(axios)
+    await new PublicCategoryService(publicHttpClient)
       .list(code)
       .then((categories) => {
         setPublicCategories(categories as IPublicCategory[]);

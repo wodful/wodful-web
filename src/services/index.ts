@@ -11,11 +11,20 @@ const wodfulApiPrivate = axios.create({
   baseURL: `${import.meta.env.VITE_BASE_API_URL}`,
 });
 
+const wodfulApiPublic = axios.create({
+  baseURL: `${import.meta.env.VITE_BASE_API_URL}`,
+});
+
 let isLoggingOut = false;
+
+function isPublicArea(pathname: string) {
+  return pathname === '/access' || pathname.startsWith('/access/') || pathname === '/impersonate';
+}
 
 function forceLogout() {
   if (isLoggingOut) return;
   if (window.location.pathname === '/login') return;
+  if (isPublicArea(window.location.pathname)) return;
 
   isLoggingOut = true;
   localStorage.removeItem('@Wodful:usr');
@@ -58,4 +67,5 @@ function shouldLogout(status?: number, message?: unknown) {
   );
 });
 
+export { wodfulApiPublic };
 export default wodfulApiPrivate;

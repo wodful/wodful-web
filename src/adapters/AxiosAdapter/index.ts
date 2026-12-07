@@ -1,13 +1,15 @@
 import { HttpClient, HttpRequest, HttpResponse, HttpStatusCode } from '@/data/interfaces/http';
-import wodfulApiPrivate from '@/services';
-import { AxiosResponse } from 'axios';
+import wodfulApiPrivate, { wodfulApiPublic } from '@/services';
+import { AxiosInstance, AxiosResponse } from 'axios';
 
 export class AxiosAdapter implements HttpClient {
+  constructor(private readonly api: AxiosInstance = wodfulApiPrivate) {}
+
   async request(params: HttpRequest): Promise<HttpResponse<any>> {
     let httpResponse: AxiosResponse<any> | undefined;
 
     try {
-      httpResponse = await wodfulApiPrivate.request({
+      httpResponse = await this.api.request({
         url: params.url,
         method: params.method,
         data: params.body,
@@ -31,3 +33,5 @@ export class AxiosAdapter implements HttpClient {
     };
   }
 }
+
+export const publicHttpClient = new AxiosAdapter(wodfulApiPublic);

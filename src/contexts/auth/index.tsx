@@ -1,4 +1,4 @@
-import { AxiosAdapter } from '@/adapters/AxiosAdapter';
+import { AxiosAdapter, publicHttpClient } from '@/adapters/AxiosAdapter';
 import { AuthenticatedUser, IAuthenticateUserRequest, IUserData } from '@/data/interfaces/user';
 import { AuthenticateService } from '@/services/Authenticate';
 import { PublicAccessService } from '@/services/Public/Access';
@@ -24,7 +24,7 @@ export interface AuthContextData {
 
 const AuthContext = createContext({} as AuthContextData);
 
-const axios = new AxiosAdapter();
+const privateHttp = new AxiosAdapter();
 
 export const AuthProvider = ({ children }: AuthProviderProps) => {
   const [user, setUser] = useState<IUserData | null>(null);
@@ -35,7 +35,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
 
   const Login = useCallback(async ({ email, password }: IAuthenticateUserRequest) => {
     setIsLoading(true);
-    await new AuthenticateService(axios)
+    await new AuthenticateService(privateHttp)
       .login({ email, password })
       .then((userData: AuthenticatedUser) => {
         setIsError(false);
@@ -68,7 +68,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
 
   const Access = useCallback(async (accessCode: string): Promise<void> => {
     setIsLoading(true);
-    await new PublicAccessService(axios)
+    await new PublicAccessService(publicHttpClient)
       .access(accessCode)
       .then((access: PublicUser) => {
         setIsError(false);
