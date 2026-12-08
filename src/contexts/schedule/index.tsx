@@ -4,7 +4,7 @@ import { useToast } from '@/components/ui/Toast';
 import { createContext, useCallback, useState } from 'react';
 import { useParams } from 'react-router-dom';
 
-import { AxiosAdapter } from '@/adapters/AxiosAdapter';
+import { AxiosAdapter, publicHttpClient } from '@/adapters/AxiosAdapter';
 import { IPageResponse } from '@/data/interfaces/pageResponse';
 import {
   ICreateScheduleRequestDTO,
@@ -250,7 +250,7 @@ export const ScheduleProvider = ({ children, onClose }: ScheduleProviderProps) =
 
   const PublicList = useCallback(async (code: string) => {
     setIsLoading(true);
-    await new PublicScheduleService(axios)
+    await new PublicScheduleService(publicHttpClient)
       .list(code)
       .then((schedules) => {
         setSchedules(schedules as IPublicSchedule[]);

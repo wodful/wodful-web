@@ -1,4 +1,4 @@
-import { AxiosAdapter } from '@/adapters/AxiosAdapter';
+import { AxiosAdapter, publicHttpClient } from '@/adapters/AxiosAdapter';
 import { IPageResponse } from '@/data/interfaces/pageResponse';
 import { IPublicWorkout, IUpdateWorkoutDTO, IWorkout, IWorkoutDTO } from '@/data/interfaces/workout';
 import { WorkoutService } from '@/services/Workout';
@@ -90,7 +90,7 @@ export const WorkoutProvider = ({ children, onClose }: WorkoutProviderProps) => 
 
   const PublicListByCategory = useCallback(async (categoryId: string) => {
     setIsLoading(true);
-    await new WorkoutService(axios)
+    await new WorkoutService(publicHttpClient)
       .publicListByCategory(categoryId)
       .then((allWorkouts) => {
         setPublicWorkouts(allWorkouts as IPublicWorkout[]);
